@@ -1,6 +1,6 @@
 # 项目状态快照
 
-最后更新：`2026-09-13`
+最后更新：`2026-12-01`
 
 本文件只记录**当前已经成立的事实与尚未成立的事实**。下一步执行顺序见 [`tasks.md`](tasks.md)。
 
@@ -39,7 +39,7 @@
 - shared contracts 已有 User、SpatialAnchor、Place、Story、StoryRevision、StoryDraft、Comment、Like 等正式领域模型。
 - v1 Story location 为 Place / custom Anchor / none 三选一；最终提交 body / media 至少一项、图片最多 12 张；Draft 可以不完整。
 - D1 schema 已包含 users、auth identities、OTP、sessions、places、stories、revisions、revision media、comments、likes、media ownership、media derivatives 与 user profiles。
-- 最后已确认的生产 `ruoshui-forum` D1 migration ledger 为 `0000` 到 `0003`；repo 已有 `0004_user_profiles.sql`，部署 Profile / Author Identity 前必须重新核对远端并在 pending 时显式 apply。
+- 生产 `ruoshui-forum` D1 migration ledger 已核对为 `0000` 到 `0004`，无待迁移。
 - 旧 scene / forum 数据仍为 Admin Lab 的 HighlightLayer 保留只读兼容；`/api/forum/*` 的旧写入、旧 media confirm 与 generic 匿名 upload-ticket issuance 已关闭，正式公开写入只有 User / Story / Place / Social 新主路径。
 
 ### Auth / Account / Profile
@@ -55,6 +55,13 @@
 - Public author summary 已统一为 `id / displayName / avatarUrl / optional alumniIdentity`；Published Story 与 Comment 共用同一 contract。校园 Story Feed / Detail、Place / Story Anchor / cluster 与 Comment / Reply 都消费同一 Author Identity；未填写校友身份时不额外展示。
 - Profile UI 已明确校友身份可能展示在公开 Story / 评论旁；当前不增加公开用户主页。
 - 相关腾讯云决定和生产配置要求见 [`../decisions/2026-09-06-tencent-ses-auth-email.md`](../decisions/2026-09-06-tencent-ses-auth-email.md)。
+
+### Profile v1 / 账号
+
+- 现有代码已实现账号 Focus Sheet、昵称、可选自述校友身份、头像上传 / 更换 / 恢复默认，以及同一 Sheet 内的改邮箱和退出登录；profile contract、service、D1 repository 和 `0004_user_profiles.sql` 已存在。
+- 生产 D1 migration ledger 已核对包含 `0000`–`0004`，无待执行迁移；生产前端 bundle 与检查时的本地 `dacf744` 构建一致，匿名 Profile API 返回 401；后续云端提交尚未核实是否部署。
+- 生产真实 smoke 已通过：QQ 邮箱 OTP 登录、草稿创建 / 修改 / 读取 / 清理和退出；校友信息保存、重新读取、清空并恢复原资料；QQ → Gmail → QQ 双向改邮箱，验证同一 User 和当前 Session 保持，最终恢复原 QQ 登录邮箱。Gmail 实际收到腾讯云验证码。
+- 头像上传 / 更换 / 恢复默认的生产 smoke 尚未完成；其他 Session 失效、新邮箱重新登录、账号 Sheet 移动端与视觉手感仍需验证。本次资料 smoke 未实际修改昵称。
 
 ### Story 生产 / 审核 / 作者工作区
 
@@ -116,13 +123,13 @@
 - `auth.tazdingo.net` 发信域名、发信地址和腾讯云 API Secret 已配置；`AUTH_EMAIL_FROM=no-reply@auth.tazdingo.net`、`AUTH_EMAIL_FROM_NAME=若水`、`TENCENT_SES_REGION=ap-hongkong` 已作为非敏感 Worker vars 配置。
 - `TENCENT_CLOUD_SECRET_ID`、`TENCENT_CLOUD_SECRET_KEY`、`AUTH_OTP_SECRET`、`UPLOAD_SIGNING_SECRET` 已作为 Worker secrets 存在，值不进入 Git。
 - 验证码模板 `217132` 已审核通过，并作为非敏感 `TENCENT_SES_TEMPLATE_ID` 配置到 Worker；真实 OTP smoke 结果见生产部署记录。
-- 改邮箱虽然代码和自动测试已完成，但还需要生产真实双邮箱 smoke：当前邮箱收到 OTP → 新邮箱收到 OTP → 当前 Session 继续有效 → 其他 Session 失效 → 新邮箱重新登录得到同一 User。
-- Profile / Author Identity 仍需生产真实 smoke：确认 `0004_user_profiles.sql` 已 apply，修改 / 清空校友身份、上传 / 更换 / 删除头像后，Story Feed / Detail、Place / Anchor / cluster 与评论作者信息同步更新。
+- 生产双邮箱 smoke 已确认 QQ → Gmail → QQ 改绑、验证码送达、同一 User 和当前 Session 保持；其他 Session 失效及新邮箱重新登录同一 User 仍待真实验证。
+- Profile / Author Identity 仍需生产真实 smoke：上传 / 更换 / 删除头像后，确认 Story Feed / Detail、Place / Anchor / cluster 与评论作者信息同步更新。
 
 ### 生产 migration / deploy
 
-- 最后已确认的生产 D1 ledger 为 `0000` 到 `0003`；`0004_user_profiles.sql` 是否已经由本地流程 apply 需要在本次部署前重新读取远端 ledger，不从旧记录推断。
-- 生产 Worker 当前已知版本为 `85d40717-b3c0-466e-bb78-688daaceb0c2`；Pages 同源匿名 `/api/auth/me` 已返回 200。
+- 生产 D1 `ruoshui-forum` 的 remote migration ledger 已核对包含 `0000` 到 `0004`，无待迁移。此前核对的数据为 `scenes=1`、`media_assets=0`、`derivatives=0`，不代表当前数量。
+- 生产 Worker 此前已知版本为 `85d40717-b3c0-466e-bb78-688daaceb0c2`，当前版本未重新核对；Pages 同源匿名 `/api/auth/me` 已返回 200。
 - 生产图片上传 CORS 已修复并部署：`ruoshui.tazdingo.net` 与 `ruoshui-web.pages.dev` 的 OPTIONS 预检均返回对应 `Access-Control-Allow-Origin`，未授权 Origin 不会获得该 header；修复已合并为 PR #45。
 - 当前管理员账号的稳定 userId 已配置到生产 Worker 的 `ADMIN_USER_IDS` secret；审核页权限配置已就绪，真实值不进入 Git。
 - 生产 smoke 已实际通过：真实 OTP 邮件送达、OTP 登录、跨请求 `/me` Session、StoryDraft create / patch / read、临时 Draft 清理和 logout 全部成功；未创建公开内容。

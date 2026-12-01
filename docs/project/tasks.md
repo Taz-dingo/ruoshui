@@ -1,6 +1,6 @@
 # 当前任务
 
-最后更新：`2026-09-13`
+最后更新：`2026-12-01`
 
 本文件只维护**当前执行顺序与执行者边界**。已经成立的事实写入 [`state.md`](state.md)，稳定产品 contract 写入 [`spec.md`](spec.md)，视觉 / 交互 contract 写入根目录 [`design.md`](../../design.md)，重要 rationale 写入 [`docs/decisions`](../decisions/)。
 
@@ -67,7 +67,7 @@
 - [x] 将“账号”入口收敛为一个 Focus Sheet：头像、昵称、可选校友身份、登录邮箱、退出登录；改邮箱在同一 Sheet 内切步骤，不叠第二层 modal。
 - [x] 昵称继续使用现有 `displayName`，允许重复；`userId` 仍是稳定业务 identity，email 仍只作为登录 identity。
 - [x] 增加可选、用户自述的校友身份：入学年份、毕业年份、学院 / 系、专业；不做学校认证，不填写时完全不展示。
-- [x] 增加头像上传 / 更换 / 恢复默认；头像对象绑定当前 user 的独立 R2 prefix，并由服务端确认对象存在、类型合法。
+- [x] 增加头像上传 / 更换 / 恢复默认；头像对象绑定当前 user 的独立 R2 prefix，并由服务端确认对象存在和 content-type。
 - [x] Profile contract / service / D1 repository 形成独立 seam；关键约束有 schema / unit test。
 - [x] Public author summary 统一为 `userId / displayName / avatarUrl / optional alumniIdentity`；Story 与 Comment 使用同一 contract，公开头像只返回受控 API URL，不暴露 R2 object key。
 - [x] 校园 Story Feed / Detail、Place / Story Anchor / cluster 与 Comment / Reply 已消费同一 Author Identity；校友身份为空时不额外展示。
@@ -75,9 +75,9 @@
 
 ### 本地 Agent + 人
 
-- [ ] review 并 apply `0004_user_profiles.sql` 后部署 Worker / Pages。
-- [ ] 生产真实 smoke：修改昵称、填写 / 清空校友身份、上传 / 更换 / 删除头像；确认 Story Feed / Detail、Anchor / Place 与评论作者信息同步更新。
-- [ ] 完成改邮箱 / 退出 / 重新登录 smoke，确认仍为同一 User。
+- [x] `0004_user_profiles.sql` 已在生产 migration ledger 中；检查时生产前端 bundle 与本地 `dacf744` 构建一致，Profile API 匿名请求返回 401。
+- [ ] 部署并验证后续 Author Identity 代码，确认实际生产版本和部署状态。
+- [ ] 生产真实 smoke：校友身份填写 / 清空 / 恢复及 QQ → Gmail → QQ 改邮箱、同一 User / 当前 Session 保持已通过；仍需验证昵称修改、头像上传 / 更换 / 恢复默认、其他 Session 失效、新邮箱重新登录同一 User，以及公开作者信息同步。
 - [ ] 真实校园背景下验收 Profile Focus Sheet 与 Author Identity 的信息密度、移动端滚动和长学院 / 专业文本截断。
 
 ## P3：首批真实 Place 与 Story（暂缓内容生产）
@@ -97,7 +97,7 @@
 
 ### 本地 Agent
 
-- [ ] 生产真实验证改邮箱：旧邮箱 OTP → 新邮箱 OTP → 当前 Session 保持 → 其他 Session 失效 → 新邮箱登录同一 User。
+- [ ] 生产真实验证改邮箱：旧 / 新邮箱 OTP、QQ → Gmail → QQ、当前 Session 保持及同一 User 已通过；仍需验证其他 Session 失效和新邮箱登录同一 User。
 - [ ] iPhone Safari：viewport、safe area、横竖屏、Place / Anchor / cluster、rotate、pan、pinch、Bottom Sheet 与 3D 手势冲突。
 - [ ] Android Chrome 与 iPad / 触屏核心链路。
 - [ ] production acceptance：OTP、Draft 恢复、上传、thumbnail derivative、Review、Revision、My Stories、Like / Comment、空间返回、Profile、Author Identity、API / 图片 / 模型失败、Pages / Workers / D1 / R2 / SES。
