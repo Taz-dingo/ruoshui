@@ -9,3 +9,14 @@
 - 2023-05-23 毕业视频 P1045853 和紧接着的 P1045854、P1045855 照片用于核对中轴和树荫开口。`plaza.png` 参考视频；`may.png`、`low.png` 按两张照片 EXIF 使用 50 mm、f/2.2 及 3:2 画幅，对焦距离暂估 34 m。两张静帧共享估算的低机位，改变仰角；视频焦距、树枝轮廓和日照为视觉近似。对照时关注升旗台在树冠开口中的位置、两侧灯杆遮挡及地面光斑，不复刻人群。
 - 本地复核：`outputs/library/env/bin/python experiments/campus/compare.py "/Volumes/'w'/Photos/2023/05-23-2023"` 生成 `outputs/campus/avenue/comparison.jpg`（左为原片，右为对应渲染）。控制台输出侧面、树冠中央、广场开口、路面四个区域的平均灰度，只比较光影趋势，不用作对齐或真实感评分。
 - 快速校样：在构建命令后加 `-- --proof`，只渲染低采样 `proof.png`，不覆盖已保存的工程。
+
+## 连续试拍 · 从树荫望向升旗台
+
+```sh
+blender -b outputs/campus/avenue/avenue.blend --python-exit-code 1 -P experiments/campus/approach.py
+bash experiments/campus/preview.sh
+```
+
+独立输出在 `outputs/campus/avenue/approach/`。`approach.blend` 保留原机位，新增沿路轴向西的 16 秒镜头（24 fps），约走 24 m 到树带边缘，不是东门到旗台的全程。地砖、草叶、石栏板和灯沿用于近处过渡。曝光随出树荫逐步下降。`view-*.png` 为四张校样；第一条命令加 `-- --scout` 只快速重渲四张，不写工程。
+
+第二条命令需要 FFmpeg、libx264 和 ffprobe。从时间线每两帧取一帧实际渲染成 `walk.mp4`（576×324、12 fps、192 帧、无补帧、无音轨）。用于检查遮挡与曝光，不是高采样成片。
