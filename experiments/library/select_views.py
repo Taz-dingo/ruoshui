@@ -8,6 +8,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 OUT = Path('outputs/library')
+PER_DIRECTION = 10
 GROUPS = ('top', 'N', 'E', 'S', 'W')
 REFERENCE = {'101MEDIA/DJI_0330.JPG', '101MEDIA/DJI_0834.JPG',
              '102MEDIA/DJI_0279.JPG', '102MEDIA/DJI_0007.JPG'}
@@ -45,17 +46,18 @@ def prepare(root, run):
     print('Scored', len(scores), 'estimated full coverage', Counter(g for g, m in scores.values() if m <= 1))
     images = run/'images'
     images.mkdir(parents=True, exist_ok=False)
-    sheet = Image.new('RGB', (6*240, 5*200))
+    sheet = Image.new('RGB', (PER_DIRECTION*240, 5*200))
     draw = ImageDraw.Draw(sheet)
     with (run/'views.csv').open('w', newline='') as f:
         writer = csv.writer(f)
         writer.writerow(['source', 'direction', 'extent', 'selected'])
         for j, group in enumerate(GROUPS):
             names = sorted((p for p in scores if scores[p][0] == group),
-                           key=lambda p: (p not in REFERENCE, scores[p][1]))
+                           key=lambda p: (p not in REFERENCE, scores[p][1] +
+                                          max(0, float(rows[p]['altitude'])-130)/150))
             for i, name in enumerate(names):
-                writer.writerow([name, group, round(scores[name][1], 4), int(i < 6)])
-                if i >= 6:
+                writer.writerow([name, group, round(scores[name][1], 4), int(i < PER_DIRECTION)])
+                if i >= PER_DIRECTION:
                     continue
                 label = name.replace('MEDIA/DJI_', '_').split('.')[0]
                 with Image.open(root/name) as src:

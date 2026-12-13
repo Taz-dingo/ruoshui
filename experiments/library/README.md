@@ -30,6 +30,23 @@ root="/Volumes/'w'"
 - `Capture Model/SchoolModel` 的图书馆属于新校区，不做对齐，不进入建模。仅在 `survey.py` 后显式加 `--inspect-new-campus` 时检查两组独立 OBJ 并输出 `library.png`、`west_playground.png` 顶点高度图。
 - `comparison.jpg` 左侧原片、右侧同裁切渲染。南面 `101MEDIA/DJI_0834.JPG`，北面 `102MEDIA/DJI_0279.JPG`。参考同盘 `常州校区老照片` 的 1995 年施工照、2001 年全景辨认主楼。
 
+## 五向联合测量（独立于 03，不会覆盖手工工程）
+
+先按上文生成 `photos.csv`。使用 COLMAP 4.0.1 CPU 和一个未使用的输出目录：
+
+```sh
+run=outputs/library/sfm50
+"$py" experiments/library/select_views.py "$root" "$run"
+bash experiments/library/reconstruct.sh "$run"
+"$py" experiments/library/check_sfm.py "$run"
+blender -b --factory-startup --python-exit-code 1 -P experiments/library/inspect_sfm.py -- "$run"
+```
+
+1. 按云台朝向（不是飞机所在方位）分组，用针孔投影估算屋顶四角视野占比；不判断遮挡。每组取 10 张，保留原四张参考，降低高空远景权重。`views.csv` 为候选排名，`views.jpg` 为联系表，部分相片只覆盖局部。两目录同编号不是同一张。
+2. 1280×960 共享 SIMPLE_RADIAL 内参，穷举匹配后增量建图。首轮 30 张，扩容后 50 张全部注册、21347 点、平均重投影误差 0.58 px（重跑可能浮动）。此误差不是建筑测量精度。只保留至少三次观测、误差低于 1.2 px 的点到 `local.xyz`。
+3. GPS 高度跨航次不一致。以名义 114 m 等高航线估计竖直轴，用 GPS 水平基线拟合尺度（本次平面残差中位 1.24 m），用前场道路点中位数作零高。局部原点为 0330 相机垂足，横轴随屋面草图，不等于 03 的绝对坐标。`survey.blend` 以编辑模式展示稀疏点和相机，背景图依赖旁边的 `plates/`；不是稠密表面模型。
+4. `roofs.csv` 比较局部屋面点高度分布与 03 体块顶高，两者有女儿墙等口径差异。50 张解南楼、北楼、东北翼、东翼、塔楼中位分别约 18.3、25.5、18.4、11.2、29.5 m；与有重叠的 30 张解差均小于 0.2 m，不代表绝对精度。`corners.csv` 用三张既有手选像点重新三角化，最大误差超过 5 px 的角点标为不采用。需核对控制长度和屋面偏移后再改 03。
+
 ## 几何依据与限制
 
 `101MEDIA/DJI_0330.JPG` 缩至 1000×750 后顺时针转 20.5°，取左上角 (90,130) 的局部坐标。按屋面分层手工描点，`fit.plan` 将点按假设高度投到局部米制坐标。`build.py` 是基于这些点整理的独立参数化体块，不是自动三角测量；修改控制点后要同步检查体块。南北是近似方向。航高按 120 m、焦距按 24 mm 等效估算，未校正畸变或地面绝对高程。楼层、窗格、门廊和配楼是简化推断，不作为测绘成果。
