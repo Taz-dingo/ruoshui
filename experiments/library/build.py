@@ -1,10 +1,14 @@
 """Generate the editable Changzhou library study in Blender 5.2, no external assets."""
 import json
 import math
+import sys
 from pathlib import Path
 
 import bpy  # pyright: ignore[reportMissingImports]
-from mathutils import Matrix, Vector  # pyright: ignore[reportMissingImports]
+from mathutils import Euler, Matrix, Vector  # pyright: ignore[reportMissingImports]
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from landscape import plant, surface  # noqa: E402
 
 OUT = Path('outputs/library').resolve()
 try:
@@ -26,11 +30,20 @@ def material(name, color):
 chalk = material('Ivory plaster', (.86, .84, .78))
 roof = material('Weathered roof', (.19, .17, .16))
 glass = material('Smoked glass', (.045, .083, .12))
-glass.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .16
+pane = glass.node_tree.nodes['Principled BSDF']
+pane.inputs['Roughness'].default_value = .085
+pane.inputs['Metallic'].default_value = .52
+pane.inputs['Coat Weight'].default_value = .45
 metal = material('Anodised mullions', (.24, .25, .26))
 trim = material('Flashing', (.39, .38, .36))
 paving = material('Plaza', (.63, .62, .57))
-ground = material('Site', (.36, .39, .4))
+ground = material('Summer ground', (.12, .16, .065))
+road = material('Asphalt', (.13,.13,.13))
+surface(chalk, (.62,.64,.63), (.86,.86,.84), 1.3)
+surface(ground, (.025,.045,.012), (.22,.27,.085), .7)
+surface(road, (.04,.04,.043), (.19,.18,.17), .45)
+surface(paving, (.15,.14,.13), (.52,.48,.42), .55, slabs=(1.1,.65))
+surface(roof, (.04,.035,.034), (.24,.21,.19), .42, slabs=(.65,.65))
 
 
 def prism(name, outline, base, top, mat=chalk):
@@ -107,11 +120,25 @@ wing('North east', 2.4, 3, 21.1, 9.7, 4, 16, 4)
 wing('East pavilion', 23.5, -7, 12.5, 16.8, 2, 9, 3)
 round_end('East corner', 35.8, -5.5, 1.65, 9.15)
 round_end('Stacks corner', -18.8, 10.6, 1.25, 24.12)
-prism('West return', [(-56,-10.5),(-40.8,-16),(-40.8,-6.6),(-51,-1)], 0, 16)
+west = [(-56,-10.5),(-40.8,-16),(-40.8,-6.6),(-51,-1)]
+prism('West return', west, 0, 16)
+prism('West rooftop', [(-48+.95*(x+48), -8+.95*(y+8)) for x,y in west], 16, 16.08, roof)
 box('West stair', -41.5, -19.7, 3.7, 5, 0, 21)
 round_end('West stair nose', -39.65, -19.7, 1.85, 21.1)
 box('Core', -3.1, -10.9, 7.8, 16.6, 0, 28)
 box('Core roof', -2.8, -10.6, 7.2, 16, 28, .06, roof)
+for x in (-3.1, 4.45):
+    box('Core parapet', x, -10.9, .25, 16.6, 28, .47)
+for y in (-10.9, 5.45):
+    box('Core parapet', -2.85, y, 7.3, .25, 28, .47)
+for x in (-1.5, 1.4):
+    box('Roof conduit', x, -8, .18, 12, 28.24, .15, trim)
+    for y in (-7,-4,-1,2):
+        box('Conduit bracket', x-.11, y, .4, .32, 28.06, .18, roof)
+for x in (6,11,16,21):
+    for y in (5,10):
+        box('Vent curb', x, y, .86, .86, 15.57, .2, trim)
+        box('Vent hood', x-.06, y-.06, .98, .98, 15.77, .12, metal)
 box('Tower', 4.5, -10.94, 3.1, 3.78, 0, 28.06)
 round_end('Tower nose', 7.6, -9.05, 1.9, 28.12)
 for i in range(6):
@@ -173,28 +200,52 @@ if font_path.is_file():
 
 box('Site', -250, -250, 500, 500, -.4, .35, ground)
 prism('Forecourt', [(0,-29),(25,-29),(34,-22),(34,0),(0,0)], -.05, .04, paving)
-box('East walk', 39, -110, 14, 220, -.05, .06, paving)
-box('Cross walk', -120, -43, 200, 12, -.05, .075, paving)
-round_end('Tree island', 45, -37, 6, .35)
-box('Adjacent hall', -45, 24, 34, 22, 0, 11, paving)
-prism('Annex', [(-54,0),(-36,-2),(-36,15),(-47,15),(-54,11)], 0, 10, paving)
+box('East walk', 39, -110, 14, 220, -.05, .06, road)
+box('Cross walk', -120, -43, 200, 12, -.05, .075, road)
+prism('Forecourt apron', [(-1,-31),(39,-31),(39,-4),(34,-4),(34,-22),(25,-29),(0,-29)], -.05, .035, road)
+box('East approach', 36.1, -4, 2.9, 26, -.05, .07, road)
+box('West path', -61, -31, 5, 55, -.05, .07, road)
+for y in (-43.2, -31):
+    for x in (-118, 53):
+        box('Kerb', x, y, 118 if x < 0 else 26, .2, -.05, .2, trim)
+round_end('Tree island', 45, -37, 5, .35)
+plant(material)
+box('Adjacent hall', -45, 24, 34, 22, 0, 11)
+blue = material('Blue metal roof', (.15,.43,.61))
+box('Hall roof', -45.5, 23.5, 35, 23, 11, .22, blue)
+for x in range(-45,-10):
+    box('Standing seam', x, 23.5, .065, 23, 11.22, .08, blue)
+annex = [(-54,0),(-36,-2),(-36,15),(-47,15),(-54,11)]
+prism('Annex', annex, 0, 10)
+rust = material('Oxide red', (.23,.077,.046))
+surface(rust, (.105,.038,.028), (.35,.155,.09), 1.6)
+prism('Annex roof', annex, 10, 10.25, rust)
+for x in range(-53,-36):
+    box('Annex rib', x, .1, .08, min(14.8, 11+(x+54)*.55), 10.25, .07, rust)
 
 scene.render.engine = 'CYCLES'
-scene.cycles.samples = 5
+scene.cycles.samples = 12
 scene.cycles.max_bounces = 3
 scene.cycles.use_denoising = True
 scene.render.resolution_x, scene.render.resolution_y = 1000, 750
 scene.render.resolution_percentage = 100
 scene.world = bpy.data.worlds.new('Daylight')
-scene.world.node_tree.nodes['Background'].inputs['Strength'].default_value = .45
-scene.world.node_tree.nodes['Background'].inputs['Color'].default_value = (.72, .79, .9, 1)
+world = scene.world.node_tree
+sky = world.nodes.new('ShaderNodeTexSky')
+sky.sky_type = 'HOSEK_WILKIE'
+sky.turbidity = 3.4
+sky.location = (-550, 0)
+world.links.new(sky.outputs['Color'], world.nodes['Background'].inputs['Color'])
+world.nodes['Background'].inputs['Strength'].default_value = 3.6
 bpy.ops.object.light_add(type='SUN')
 sun = bpy.context.object
-sun.rotation_euler = (.84, -.62, .25)
-sun.data.energy = 2.6
-sun.data.angle = .14
+sun.rotation_euler = Euler((.84, -.62, .25))
+sky.sun_direction = sun.rotation_euler.to_matrix() @ Vector((0,0,1))
+sun.data.energy = 3.5
+sun.data.color = (1, .91, .8)
+sun.data.angle = .045
 cameras = []
-for name in ('south', 'north', 'entry'):
+for name in ('south', 'north', 'forecourt', 'entry'):
     data = bpy.data.cameras.new(name)
     camera = bpy.data.objects.new(name, data)
     scene.collection.objects.link(camera)
@@ -202,12 +253,17 @@ for name in ('south', 'north', 'entry'):
     if name in poses:
         camera.location = poses[name]['location']
         camera.rotation_euler = Matrix(poses[name]['rotation']).to_euler()
+    elif name == 'forecourt':
+        camera.location = (29, -40, 2)
+        camera.rotation_euler = (Vector((12, -16, 9)) - camera.location).to_track_quat('-Z', 'Y').to_euler()
+        data.lens = 21
     else:
         camera.location = (43, -68, 13)
         camera.rotation_euler = (Vector((0, -5, 12)) - camera.location).to_track_quat('-Z', 'Y').to_euler()
         data.lens = 30
     cameras.append(camera)
 scene.camera = cameras[-1]
+scene.render.filepath = str(OUT / 'entry.png')
 for area in bpy.context.screen.areas:
     if area.type == 'VIEW_3D':
         area.spaces.active.region_3d.view_perspective = 'CAMERA'

@@ -1,8 +1,10 @@
-# 常州老校区图书馆 · 02 立面校样
+# 常州老校区图书馆 · 03 材质与环境校样
 
 目标为素材最完整的 2025 年老校区航拍快照。按原片机内时间，7 月 5 日 680 张、7 月 6 日 959 张；不据此断定相机时钟绝对准确。历史照片只辅助辨认，不用于复原其他年代。
 
-本轮按 `101MEDIA/DJI_0834.JPG` 调整南侧八开间、斜向入口、屋顶基座和题字，按 `102MEDIA/DJI_0007.JPG` 调整塔楼东面开窗及中庭格栅。图书馆三字用本机宋体近似，缺少 macOS Songti.ttc 时省略，未复刻原书法。
+本轮以 `101MEDIA/DJI_0330.JPG`、`101MEDIA/DJI_0834.JPG` 的树冠分布、屋顶色块和硬地范围为参照。`landscape.py` 生成世界坐标材质与固定随机种子的四种共享树网格。树位、屋顶管线、铺装分缝和日照均为视觉近似，不是逐项实测。直接运行 build.py 即包含这些细节。
+
+立面按 `101MEDIA/DJI_0834.JPG` 调整南侧八开间、斜向入口、屋顶基座和题字，按 `102MEDIA/DJI_0007.JPG` 调整塔楼东面开窗及中庭格栅。图书馆三字用本机宋体近似，缺少 macOS Songti.ttc 时省略，未复刻原书法。
 
 独立 Blender 5.2 研究工程。所有命令在仓库根目录运行；不依赖网页、SOG、网络资产或原片即可重建白模。`outputs/library/` 为本地输出，不提交原片、逐张定位表、渲染和工程二进制。
 
@@ -14,7 +16,7 @@ uv pip install --python "$py" numpy==2.4.6 pillow==13.0.0 opencv-python-headless
 blender -b --factory-startup --python-exit-code 1 -P experiments/library/build.py
 ```
 
-打开 `outputs/library/library.blend` 查看可编辑对象。`entry.png` 是自选入口视角；`south.png`、`north.png` 为拟合机位。Cycles 低采样仅用于校样。
+打开 `outputs/library/library.blend` 查看可编辑对象。`entry.png` 是自选入口视角，`forecourt.png` 为离地约 2 m 的近景检查；`south.png`、`north.png` 为拟合机位。Cycles 低采样仅用于校样。
 
 有原盘时另可运行（卷名包含单引号）：
 
