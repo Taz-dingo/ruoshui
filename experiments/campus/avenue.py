@@ -56,9 +56,10 @@ for mat in leaf:
     tree = mat.node_tree
     shader = tree.nodes['Principled BSDF']
     trans = tree.nodes.new('ShaderNodeBsdfTranslucent')
-    trans.inputs[0].default_value = mat.diffuse_color
+    r,g,b,_ = mat.diffuse_color
+    trans.inputs[0].default_value = (r*1.55,g*1.8,b*1.25,1)
     mix = tree.nodes.new('ShaderNodeMixShader')
-    mix.inputs[0].default_value = .44
+    mix.inputs[0].default_value = .58
     tree.links.new(shader.outputs[0],mix.inputs[1])
     tree.links.new(trans.outputs[0],mix.inputs[2])
     tree.links.new(mix.outputs[0],tree.nodes['Material Output'].inputs[0])
@@ -110,10 +111,12 @@ def crown(seed):
 
     def spray(center):
         tone = rand.randrange(2,5)
-        for _ in range(68):
-            p = center+Vector((uniform(-.82,.82),uniform(-.96,.96),uniform(-.65,.65)))
+        # Several sprays per terminal, with small windows of sky between them.
+        clusters = [Vector((uniform(-.69,.69),uniform(-.77,.77),uniform(-.55,.55))) for _ in range(6)]
+        for j in range(86):
+            p = center+clusters[j%6]+Vector((uniform(-.31,.31),uniform(-.32,.32),uniform(-.26,.26)))
             a = uniform(0,math.tau)
-            length = uniform(.073,.148)
+            length = uniform(.085,.16)
             u = Vector((math.cos(a),math.sin(a),uniform(-.85,.6)))*length
             v = Vector((-math.sin(a),math.cos(a),uniform(-.7,.7)))*length*.87
             n = len(verts)
@@ -131,9 +134,9 @@ def crown(seed):
             spray(end)
             return
         for i in range(3):
-            angle = i*math.tau/3 + uniform(-.95,.95)
+            angle = i*math.tau/3 + uniform(-1.16,1.16)
             drift = Vector((math.cos(angle),1.32*math.sin(angle),uniform(-.32,.94)))
-            limb(end-delta*uniform(0,.12),delta*.58+drift*(.61+depth*.23),radius*.57,depth-1)
+            limb(end-delta*uniform(0,.12),delta*.58+drift*(.61+depth*.23),radius*.51,depth-1)
 
     root = Vector((0,0,-.12))
     fork = Vector((uniform(-.53,.53),uniform(-.42,.58),uniform(2.15,2.85)))
@@ -142,12 +145,13 @@ def crown(seed):
     tube(foot,fork,.255,.23,1)
     for i in range(6):
         a = math.tau*i/6+uniform(-.48,.48)
-        rise = uniform(.85,1.8) if i == 0 else uniform(1.95,3.95)
+        rise = uniform(.72,1.22) if i == 0 else uniform(1.95,3.95)
         delta = Vector((2.6*math.sin(a),uniform(2.2,2.9)*math.cos(a)+.45,rise))
-        limb(fork-Vector((0,0,uniform(.04,.36))),delta,uniform(.108,.155),3)
+        limb(fork-Vector((0,0,uniform(.04,.36))),delta,uniform(.112,.17),3)
     # Higher leaders fill the sides of the arch while leaving the seam of sky.
     for side in (-1,1):
         limb(fork,Vector((side*1.55,uniform(-.6,.6),3.85)),.135,3)
+    limb(fork,Vector((uniform(-.6,.6),1.3,3.6)),.14,3)
     mesh = bpy.data.meshes.new(f'Avenue tree {seed}')
     mesh.from_pydata(verts,[],faces)
     for mat in (paint,bark,*leaf):
@@ -173,7 +177,7 @@ def box(name,x,y,z,w,d,h,mat):
     return place(name,mesh,x,y,z)
 
 
-asphalt = material('Warm asphalt',(.14,.135,.12),(.225,.21,.19),.55)
+asphalt = material('Warm asphalt',(.105,.105,.096),(.17,.164,.15),.55)
 stone = material('Kerb',(.24,.22,.18),(.46,.43,.38),4)
 grass = material('Verge',(.033,.073,.01),(.19,.27,.042),1.7)
 blue = material('Blue enamel',(.018,.052,.16))
@@ -193,7 +197,11 @@ for sign in (-1,1):
             # Stagger the closest silhouettes in the two graduation views.
             obj.location.x += sign*1.3 if x != 250 else -.6
             obj.rotation_euler.x = .065*math.sin(x*.3+sign)
-            obj.scale.y *= .94 if sign > 0 else 1.04
+            obj.scale.y *= .91 if sign > 0 else .96
+            if x <= 218:
+                obj.scale.y *= .84
+        if x == 202:
+            obj.scale.y *= .83
         if x == 258 and sign < 0:
             obj.rotation_euler.z += 1.48
             sx,sy,sz = obj.scale
@@ -201,7 +209,7 @@ for sign in (-1,1):
     for x in range(205,466,12):
         obj = place('Shelter belt',rng.choice(trees),x,sign*rng.uniform(16,23))
         obj.scale = (1.28,1.25,1.34)
-    for x in range(255,466,32):
+    for x in range(254,466,32):
         y = 6.48*sign
         box('Blue base',x,y,0,.15,.15,1,blue)
         box('Pole',x,y,1,.12,.12,4.6,paint)
@@ -265,7 +273,7 @@ def flag_terrace():
     cx = 147
     tile = material('Rose pavers',(.21,.096,.075),(.47,.29,.24),2)
     granite = material('Platform granite',(.29,.26,.25),(.61,.55,.47),4)
-    steel = material('Pole metal',(.28,.28,.27))
+    steel = material('Pole metal',(.115,.12,.125))
     box('Plaza paving',cx,0,-.055,16,16,.09,tile)
     box('Approach path',167.8,0,-.04,25.6,4,.06,tile)
     # DJI_0297/0298: roughly 120 px central square, 210 px including stairs.
@@ -311,7 +319,7 @@ for y in range(-40,41,5):
     obj = place('Plaza west hedge',plaza_rng.choice(trees),95,y,-1.7)
     obj.scale = (1,.8,plaza_rng.uniform(.55,.95))
 for sign in (-1,1):
-    for x in range(199,463,5):
+    for x in range(208,463,5):
         obj = place('Hedge',rng.choice(trees),x,sign*rng.uniform(11.5,14),-.8)
         obj.scale = (.66,.54,rng.uniform(.19,.32))
     for x in range(190,462,11):
@@ -337,8 +345,8 @@ if font_path.is_file():
     bpy.data.fonts.remove(font)
 
 scene.render.engine = 'CYCLES'
-scene.cycles.samples = 16
-scene.view_settings.exposure = 2.12
+scene.cycles.samples = 20
+scene.view_settings.exposure = 2.53
 scene.cycles.max_bounces = 4
 scene.cycles.use_denoising = True
 scene.render.resolution_x,scene.render.resolution_y = 1152,648
@@ -347,25 +355,25 @@ scene.world = bpy.data.worlds.new('July')
 world = scene.world.node_tree
 sky = world.nodes.new('ShaderNodeTexSky')
 sky.sky_type = 'HOSEK_WILKIE'
-sky.sun_direction = Vector((-.67,-.19,.72)).normalized()
+sky.sun_direction = Vector((-.92,.045,.62)).normalized()
 world.links.new(sky.outputs[0],world.nodes['Background'].inputs[0])
-world.nodes['Background'].inputs['Strength'].default_value = 4.3
+world.nodes['Background'].inputs['Strength'].default_value = 5.6
 # Mild distance haze for the long July view.
 # A bounded volume avoids scattering rays all the way to infinity.
 haze = bpy.data.materials.new('Haze')
 nt = haze.node_tree
 nt.nodes.remove(nt.nodes['Principled BSDF'])
 scatter = nt.nodes.new('ShaderNodeVolumeScatter')
-scatter.inputs['Density'].default_value = .00055
+scatter.inputs['Density'].default_value = .00075
 scatter.inputs['Color'].default_value = (.86,.94,1,1)
 nt.links.new(scatter.outputs[0],nt.nodes['Material Output'].inputs['Volume'])
 box('Air',275,0,-1,445,120,30,haze).display_type = 'WIRE'
 bpy.ops.object.light_add(type='SUN')
 sun = bpy.context.object
 sun.rotation_euler = (-sky.sun_direction).to_track_quat('-Z','Y').to_euler()
-sun.data.energy = 7.2
-sun.data.angle = .012
-sun.data.color = (1,.89,.69)
+sun.data.energy = 8.4
+sun.data.angle = .014
+sun.data.color = (.97,1,.89)
 scene.camera = place('Under the canopy',bpy.data.cameras.new('Walk'),380,0,1.62)
 cam = scene.camera
 cam.data.lens = 47
@@ -377,12 +385,15 @@ sign_view.data.lens = 46
 approach = place('Plaza approach',bpy.data.cameras.new('Plaza'),224,0,.52)
 approach.rotation_euler = Vector((-1,0,.068)).to_track_quat('-Z','Y').to_euler()
 approach.data.lens = 50
-still = place('May still',bpy.data.cameras.new('P1045854'),273,-.26,.49)
+still = place('May still',bpy.data.cameras.new('P1045854'),273,.06,.49)
 still.rotation_euler = Vector((-1,-.012,.123)).to_track_quat('-Z','Y').to_euler()
-still.data.lens = 50
-low = place('May road detail',bpy.data.cameras.new('P1045855'),273,-.26,.49)
+low = place('May road detail',bpy.data.cameras.new('P1045855'),273,.06,.49)
 low.rotation_euler = Vector((-1,-.012,.038)).to_track_quat('-Z','Y').to_euler()
-low.data.lens = 50
+for ref in (still,low):
+    ref.data.lens = 50
+    ref.data.dof.use_dof = True
+    ref.data.dof.aperture_fstop = 2.2
+    ref.data.dof.focus_distance = 34
 overhead = place('Plaza plan',bpy.data.cameras.new('Dais'),147,0,55)
 overhead.data.lens = 45
 scene.render.fps = 24
@@ -406,6 +417,7 @@ if '--proof' in sys.argv:
     bpy.ops.render.render(write_still=True)
     sys.exit(0)
 bpy.ops.wm.save_as_mainfile(filepath=str(out/'avenue.blend'))
+scene.render.use_persistent_data = True
 for frame in (1,288):
     scene.frame_set(frame)
     scene.render.filepath = str(out/f'walk-{frame}.png')
@@ -413,6 +425,7 @@ for frame in (1,288):
 for camera, label in ((sign_view,'sign'),(approach,'plaza'),(overhead,'plan'),(still,'may'),(low,'low')):
     if camera in (still,low):
         scene.render.resolution_y = 768
+        scene.cycles.samples = 32
     scene.camera = camera
     scene.render.filepath = str(out/f'{label}.png')
     bpy.ops.render.render(write_still=True)
