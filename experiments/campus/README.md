@@ -20,3 +20,22 @@ bash experiments/campus/preview.sh
 独立输出在 `outputs/campus/avenue/approach/`。`approach.blend` 保留原机位，新增沿路轴向西的 16 秒镜头（24 fps），约走 24 m 到树带边缘，不是东门到旗台的全程。地砖、草叶、石栏板和灯沿用于近处过渡。曝光随出树荫逐步下降。`view-*.png` 为四张校样；第一条命令加 `-- --scout` 只快速重渲四张，不写工程。
 
 第二条命令需要 FFmpeg、libx264 和 ffprobe。从时间线每两帧取一帧实际渲染成 `walk.mp4`（576×324、12 fps、192 帧、无补帧、无音轨）。用于检查遮挡与曝光，不是高采样成片。
+
+## 2025 广场局部测量校样
+
+先完成图书馆 sfm50 和上述 approach.blend。`run` 必须是新的目录。使用 COLMAP 4.0 CPU 及原盘：
+
+```sh
+py=outputs/library/env/bin/python
+root="/Volumes/'w'"
+run=outputs/campus/joint
+"$py" experiments/campus/square_views.py "$root" "$run"
+bash experiments/library/reconstruct.sh "$run"
+"$py" experiments/library/check_sfm.py "$run"
+"$py" experiments/campus/square_check.py "$root" "$run"
+blender -b outputs/campus/avenue/approach/approach.blend --python-exit-code 1 -P experiments/campus/square.py -- "$run"
+```
+
+87 张照片联合解算，保留图书馆 0330 基准。`square.jpg` 按广场地面展开五个方向，最后一格为中位合成与旧模型 5.2/9.5/16 m 参考框，不消除旗台自身高度造成的视差。手工读取十字台中心约 (150,-42)，与独立大道模型仅按一个点平移对齐，不能据此断言整条道路已精确定位。本次铺装区 37 点、台面区 21 点的高程中位数相差约 1.4 m；含栏杆与误匹配，不作实测净高。
+
+`square.blend` 是单独的校样，不改动前一阶段的视频工程。`0795.png` 对照 `plates/101_0795.jpg`，`lawn.png` 检查正面台阶。相机背景依赖本地 plates，周边建筑、草坪退化痕迹和旗台小构件仍不完整。
