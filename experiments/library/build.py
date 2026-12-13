@@ -18,15 +18,17 @@ scene.unit_settings.system = 'METRIC'
 
 def material(name, color):
     m = bpy.data.materials.new(name)
-    m.use_nodes = True
     m.diffuse_color = (*color, 1)
     m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (*color, 1)
     return m
 
 
 chalk = material('Ivory plaster', (.86, .84, .78))
-roof = material('Roof', (.49, .5, .51))
-glass = material('Glazing proxy', (.105, .16, .2))
+roof = material('Weathered roof', (.19, .17, .16))
+glass = material('Smoked glass', (.045, .083, .12))
+glass.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .16
+metal = material('Anodised mullions', (.24, .25, .26))
+trim = material('Flashing', (.39, .38, .36))
 paving = material('Plaza', (.63, .62, .57))
 ground = material('Site', (.36, .39, .4))
 
@@ -46,7 +48,7 @@ def prism(name, outline, base, top, mat=chalk):
     obj = bpy.data.objects.new(name, mesh)
     scene.collection.objects.link(obj)
     bevel = obj.modifiers.new('Soft edges', 'BEVEL')
-    bevel.width = .045
+    bevel.width = min(.035, (top-base)*.15)
     bevel.segments = 2
     return obj
 
@@ -56,14 +58,33 @@ def box(name, x, y, w, d, z, h, mat=chalk):
 
 
 def wing(name, x, y, w, d, floors, height, bays):
-    box(name, x, y, w, d, 0, height)
-    box(name + ' roof', x+.26, y+.26, w-.52, d-.52, height, .06, roof)
-    for side in (y-.12, y+d):
+    # A recessed backing volume and separate spandrels leave actual window reveals.
+    pitch = height / floors
+    width = (w-1.2)/bays
+    box(name, x, y+.45, w, d-.9, 0, height-.5)
+    box(name + ' roof', x+.2, y+.45, w-.4, d-.9, height-.51, .08, roof)
+    for end in (x, x+w-.2):
+        box(name + ' return', end, y+.45, .2, d-.9, height-.5, .5)
+    for side, sign in ((y, 1), (y+d, -1)):
+        def strip(label, start, span, inset, depth, z, h, mat=chalk, *, side=side, sign=sign):
+            edge = side + sign*inset - (depth if sign < 0 else 0)
+            box(name + ' ' + label, start, edge, span, depth, z, h, mat)
+
+        strip('plinth', x, w, 0, .45, 0, 1.16)
         for floor in range(floors):
+            sill = 1.16 + floor*pitch
+            head = sill+1.68
+            strip('band', x, w, 0, .45, head, min(pitch-1.68, height-head))
             for bay in range(bays):
-                width = (w-1.2)/bays
-                box(name + ' window', x+.9+bay*width, side, width-.6, .12,
-                    .95+floor*height/floors, 1.85, glass)
+                start = x+1.2+bay*width
+                span = width-1.2
+                strip('pier', start-1.2, 1.2, 0, .45, sill, 1.68)
+                strip('window', start, span, .28, .08, sill, 1.68, glass)
+                strip('sill', start, span, -.07, .48, sill, .085, trim)
+                strip('transom', start, span, .19, .1, sill+1.21, .055, metal)
+                for k in range(1, 4):
+                    strip('mullion', start+span*k/4-.03, .06, .18, .12, sill, 1.68, metal)
+            strip('end', x+w-1.2, 1.2, 0, .45, sill, 1.68)
 
 
 def round_end(name, x, y, radius, height):
@@ -72,7 +93,15 @@ def round_end(name, x, y, radius, height):
 
 
 # Dimensions rounded from the height-corrected DJI_0330 trace (fit.plan).
-wing('South reading rooms', -40.8, -19.3, 43.4, 12.7, 5, 20, 9)
+wing('South reading rooms', -40.8, -19.3, 43.4, 12.7, 5, 20, 8)
+for row in range(4):
+    for col in range(22):
+        x = -39 + 1.86*col
+        y = -18 + row*3.32
+        if x > -4 and y > -11:
+            continue
+        box('Roof pedestal', x, y, .55, .49, 19.57, .27, trim)
+        box('Pedestal cap', x-.04, y-.04, .63, .57, 19.84, .07)
 wing('North stacks', -18.8, 3, 21.2, 8.9, 6, 24, 4)
 wing('North east', 2.4, 3, 21.1, 9.7, 4, 16, 4)
 wing('East pavilion', 23.5, -7, 12.5, 16.8, 2, 9, 3)
@@ -86,22 +115,62 @@ box('Core roof', -2.8, -10.6, 7.2, 16, 28, .06, roof)
 box('Tower', 4.5, -10.94, 3.1, 3.78, 0, 28.06)
 round_end('Tower nose', 7.6, -9.05, 1.9, 28.12)
 for i in range(6):
-    box('Stair glazing', 2.5, -11.02, 1.65, .14, 6.5+i*3.45, 2.95, glass)
-    box('Stair transom', 3.26, -11.06, .1, .16, 6.5+i*3.45, 2.95)
+    for y in (-5.5, -1.4):
+        box('Core east window', 4.68, y, .07, 3.4, 7+i*3.45, 1.75, glass)
+        box('Core east mullion', 4.74, y+1.67, .06, .06, 7+i*3.45, 1.75, metal)
+for i in range(3):
+    box('Pavilion east window', 35.97, -3.8+i*4.45, .1, 3.7, 5.1, 1.65, glass)
+box('Pavilion shade', 36, -4, 1.4, 13.2, 3.5, .22, trim)
 box('Link', -13, -6.6, 2.4, 9.6, 0, 16)
 prism('Lobby', [(2,-19),(28,-6),(23,4),(2,4)], 0, 6)
 prism('Atrium skylight', [(4.8,-12),(14,-12),(22,-7),(22,2),(4.8,2)], 6, 6.25, glass)
-for i in range(1, 10):
-    box('Skylight mullion', 5+1.7*i, -10 if i < 7 else -7, .09, 12 if i < 7 else 9, 6.25, .08)
-prism('Entrance', [(2,-23),(29,-7),(29,-4),(2,-18)], 0, 5)
-prism('Entry fascia', [(2,-23.2),(29,-7.2),(29,-6.8),(2,-22.8)], 4.5, 5.1)
-prism('Canopy', [(9,-21),(17,-16.25),(15,-13),(7,-17.75)], 3.4, 3.8)
-for i in range(5):
-    x = 9.4 + i*1.42
-    y = -23 + (x-2)*16/27 - .15
-    prism('Entry doors', [(x,y),(x+1.3,y+.77),(x+1.3,y+1),(x,y+.23)], .1, 3.35, glass)
-for i in range(3):
-    prism('Tread', [(6+i*.15,-24+i*.45),(18+i*.15,-16.89+i*.45),(17,-14),(5,-21.11)], .04, .16+i*.12)
+for i in range(1, 18):
+    x = 4.8+i*.95
+    low = -12+max(0, x-14)*5/8
+    box('Skylight grid', x, low, .055, 2-low, 6.25, .08, metal)
+for i in range(1, 14):
+    y = -12+i
+    box('Skylight crossbar', 4.8, y, min(17.2, 9.2+(12+y)*1.6), .055, 6.25, .07, metal)
+
+
+# The entry runs diagonally across the forecourt. Distances along and into its face.
+def entry(name, u, v, w, d, z, h, mat=chalk):
+    def point(s, t):
+        return (4+.8*s-.6*t, -25+.6*s+.8*t)
+    outline = [point(u,v), point(u+w,v), point(u+w,v+d), point(u,v+d)]
+    return prism(name, outline, z, z+h, mat)
+
+
+entry('Entrance', 0, 0, 30, 5.6, 0, 5.85)
+entry('Entrance roof', .24, .24, 29.52, 5.1, 5.85, .08, roof)
+entry('Entry fascia', 0, -.08, 30, .32, 5.6, .6)
+entry('Vestibule', 1, -2, 10, 2, 0, 3.65)
+entry('Canopy', .75, -2.6, 10.5, 2.8, 3.65, .28)
+for i in range(6):
+    entry('Entry doors', 1.8+i*1.42, -2.07, 1.32, .12, .55, 2.9, glass)
+    entry('Door rail', 1.8+i*1.42, -2.11, 1.32, .06, 2.95, .06, metal)
+for i in range(4):
+    entry('Tread', -.5, -4.6+i*.42, 13, 2.65-i*.42, .04, .14+i*.14, paving)
+# DJI_0834 resolves the three characters, not the original calligraphy.
+font_path = Path('/System/Library/Fonts/Supplemental/Songti.ttc')
+if font_path.is_file():
+    font = bpy.data.fonts.load(str(font_path))
+    for i, glyph in enumerate('图书馆'):
+        u = 15.7+3.35*i
+        bpy.ops.object.text_add(location=(4+.8*u+.06, -25+.6*u-.08, 3.4),
+                                rotation=(math.pi/2, 0, math.atan2(.6, .8)))
+        letter = bpy.context.object
+        letter.name = 'Inscription ' + glyph
+        letter.data.font = font
+        letter.data.body = glyph
+        letter.data.align_x = 'CENTER'
+        letter.data.align_y = 'CENTER'
+        letter.data.size = 2.3
+        letter.data.extrude = .055
+        letter.data.materials.append(metal)
+        bpy.ops.object.convert(target='MESH')
+    bpy.data.fonts.remove(font)
+
 box('Site', -250, -250, 500, 500, -.4, .35, ground)
 prism('Forecourt', [(0,-29),(25,-29),(34,-22),(34,0),(0,0)], -.05, .04, paving)
 box('East walk', 39, -110, 14, 220, -.05, .06, paving)
@@ -117,11 +186,11 @@ scene.cycles.use_denoising = True
 scene.render.resolution_x, scene.render.resolution_y = 1000, 750
 scene.render.resolution_percentage = 100
 scene.world = bpy.data.worlds.new('Daylight')
-scene.world.use_nodes = True
+scene.world.node_tree.nodes['Background'].inputs['Strength'].default_value = .45
 scene.world.node_tree.nodes['Background'].inputs['Color'].default_value = (.72, .79, .9, 1)
 bpy.ops.object.light_add(type='SUN')
 sun = bpy.context.object
-sun.rotation_euler = (.55, -.55, .15)
+sun.rotation_euler = (.84, -.62, .25)
 sun.data.energy = 2.6
 sun.data.angle = .14
 cameras = []

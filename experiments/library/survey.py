@@ -67,6 +67,7 @@ def vertices(root, area):
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
     root = Path(sys.argv[1])
-    for area in ('library', 'west_playground'):
-        vertices(root, area)
     inventory(root)
+    if '--inspect-new-campus' in sys.argv[2:]:
+        for area in ('library', 'west_playground'):
+            vertices(root, area)
