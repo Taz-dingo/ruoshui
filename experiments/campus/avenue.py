@@ -1,5 +1,6 @@
 """Blender 5.2 · Ruoshui Road, looking west from the east side."""
 import math
+import sys
 from pathlib import Path
 from random import Random
 
@@ -50,14 +51,14 @@ def material(name, color, light=None, scale: float = 1.0, bark=False):
 
 paint = material('Limewash',(.48,.46,.4),(.88,.87,.79),7)
 bark = material('Peeling bark',(.087,.071,.05),(.62,.58,.47),3.5,True)
-leaf = [material('Leaf',c) for c in [(.035,.093,.012),(.082,.19,.019),(.16,.29,.036),(.26,.38,.065)]]
+leaf = [material('Leaf',c) for c in [(.018,.075,.009),(.042,.155,.013),(.095,.26,.021),(.2,.39,.043)]]
 for mat in leaf:
     tree = mat.node_tree
     shader = tree.nodes['Principled BSDF']
     trans = tree.nodes.new('ShaderNodeBsdfTranslucent')
     trans.inputs[0].default_value = mat.diffuse_color
     mix = tree.nodes.new('ShaderNodeMixShader')
-    mix.inputs[0].default_value = .32
+    mix.inputs[0].default_value = .44
     tree.links.new(shader.outputs[0],mix.inputs[1])
     tree.links.new(trans.outputs[0],mix.inputs[2])
     tree.links.new(mix.outputs[0],tree.nodes['Material Output'].inputs[0])
@@ -83,24 +84,49 @@ def crown(seed):
             faces.append((n+i,n+j,n+j+steps,n+i+steps))
             indices.append(index)
 
+    def arc(base, delta, radius, depth):
+        # A continuous tapered branch bends out from the pollard, then turns up.
+        bend = Vector((uniform(-.38,.38),uniform(-.38,.38),uniform(-.58,.12)))
+        twist = Vector((uniform(-.17,.17),uniform(-.17,.17),uniform(-.18,.16)))
+        prev = None
+        segments = 6 if depth >= 2 else 3
+        axis = delta.normalized()
+        u = axis.orthogonal().normalized()
+        v = axis.cross(u)
+        steps = 8 if depth >= 2 else 5
+        ring = [math.cos(i*math.tau/steps)*u+math.sin(i*math.tau/steps)*v for i in range(steps)]
+        for j in range(segments+1):
+            t = j/segments
+            shift = bend*math.sin(t*math.pi)+twist*math.sin(t*math.tau)
+            center = base+delta*t+shift*(.25+.25*depth)
+            n = len(verts)
+            verts.extend(center+p*radius*(1-.42*t) for p in ring)
+            if prev is not None:
+                for i in range(steps):
+                    k = (i+1)%steps
+                    faces.append((prev+i,prev+k,n+k,n+i))
+                    indices.append(1)
+            prev = n
+
     def spray(center):
         tone = rand.randrange(2,5)
-        for _ in range(54):
+        for _ in range(68):
             p = center+Vector((uniform(-.82,.82),uniform(-.96,.96),uniform(-.65,.65)))
             a = uniform(0,math.tau)
-            length = uniform(.085,.17)
+            length = uniform(.073,.148)
             u = Vector((math.cos(a),math.sin(a),uniform(-.85,.6)))*length
-            v = Vector((-u.y,u.x,uniform(-.075,.075)))*.82
+            v = Vector((-math.sin(a),math.cos(a),uniform(-.7,.7)))*length*.87
             n = len(verts)
-            verts.extend((p-u,p+v,p+.32*u+.48*v,p+u,p+.32*u-.48*v,p-v))
-            faces.append(tuple(range(n,n+6)))
+            # Broad lobed silhouette, with tips and sinuses rather than square cards.
+            verts.extend((p-u,p-.65*u+v*.8,p-.25*u+v*.5,p+.38*u+v,
+                          p+.32*u+.34*v,p+u,p+.32*u-.34*v,p+.38*u-v,
+                          p-.25*u-v*.5,p-.65*u-v*.8))
+            faces.append(tuple(range(n,n+10)))
             indices.append(tone+rand.randrange(2))
 
     def limb(base, delta, radius, depth):
-        elbow = base+delta*.49+Vector((uniform(-.22,.22),uniform(-.24,.24),uniform(-.16,.24)))
         end = base+delta
-        tube(base,elbow,radius,.84*radius,1)
-        tube(elbow-delta*.028,end,.85*radius,.62*radius,1)
+        arc(base,delta,radius,depth)
         if depth == 0:
             spray(end)
             return
@@ -110,14 +136,18 @@ def crown(seed):
             limb(end-delta*uniform(0,.12),delta*.58+drift*(.61+depth*.23),radius*.57,depth-1)
 
     root = Vector((0,0,-.12))
-    foot = Vector((.03,.02,uniform(.8,1.08)))
-    fork = Vector((uniform(-.26,.26),uniform(-.2,.27),uniform(2.1,2.8)))
-    tube(root,foot,.347,.29,0)
-    tube(foot,fork,.29,.245,1)
-    for i in range(7):
-        a = math.tau*i/7+uniform(-.48,.48)
-        delta = Vector((2.4*math.sin(a),uniform(2.4,3.2)*math.cos(a)+.55,uniform(1.38,3.85)))
-        limb(fork-Vector((0,0,uniform(.04,.45))),delta,.165,3)
+    fork = Vector((uniform(-.53,.53),uniform(-.42,.58),uniform(2.15,2.85)))
+    foot = root.lerp(fork,uniform(.34,.43))
+    tube(root,foot,.31,.255,0)
+    tube(foot,fork,.255,.23,1)
+    for i in range(6):
+        a = math.tau*i/6+uniform(-.48,.48)
+        rise = uniform(.85,1.8) if i == 0 else uniform(1.95,3.95)
+        delta = Vector((2.6*math.sin(a),uniform(2.2,2.9)*math.cos(a)+.45,rise))
+        limb(fork-Vector((0,0,uniform(.04,.36))),delta,uniform(.108,.155),3)
+    # Higher leaders fill the sides of the arch while leaving the seam of sky.
+    for side in (-1,1):
+        limb(fork,Vector((side*1.55,uniform(-.6,.6),3.85)),.135,3)
     mesh = bpy.data.meshes.new(f'Avenue tree {seed}')
     mesh.from_pydata(verts,[],faces)
     for mat in (paint,bark,*leaf):
@@ -143,7 +173,7 @@ def box(name,x,y,z,w,d,h,mat):
     return place(name,mesh,x,y,z)
 
 
-asphalt = material('Warm asphalt',(.12,.115,.102),(.25,.24,.225),.4)
+asphalt = material('Warm asphalt',(.14,.135,.12),(.225,.21,.19),.55)
 stone = material('Kerb',(.24,.22,.18),(.46,.43,.38),4)
 grass = material('Verge',(.033,.073,.01),(.19,.27,.042),1.7)
 blue = material('Blue enamel',(.018,.052,.16))
@@ -158,16 +188,62 @@ for sign in (-1,1):
     for x in range(202,465,8):
         obj = place('Plane study',rng.choice(trees),x+rng.uniform(-.7,.7),sign*rng.uniform(7,7.6))
         obj.rotation_euler.z = (math.pi if sign>0 else 0)+rng.uniform(-.28,.28)
-        obj.scale = (rng.uniform(.9,1.28),rng.uniform(.84,1.13),rng.uniform(.96,1.35))
+        obj.scale = Vector((rng.uniform(.9,1.28),rng.uniform(.85,1.07),rng.uniform(.91,1.19)))
+        if 206 < x < 260:
+            # Stagger the closest silhouettes in the two graduation views.
+            obj.location.x += sign*1.3 if x != 250 else -.6
+            obj.rotation_euler.x = .065*math.sin(x*.3+sign)
+            obj.scale.y *= .94 if sign > 0 else 1.04
+        if x == 258 and sign < 0:
+            obj.rotation_euler.z += 1.48
+            sx,sy,sz = obj.scale
+            obj.scale = Vector((sx,sy,sz*1.29))
     for x in range(205,466,12):
         obj = place('Shelter belt',rng.choice(trees),x,sign*rng.uniform(16,23))
         obj.scale = (1.28,1.25,1.34)
-    for x in range(215,466,24):
-        y = 6.65*sign
+    for x in range(255,466,32):
+        y = 6.48*sign
         box('Blue base',x,y,0,.15,.15,1,blue)
         box('Pole',x,y,1,.12,.12,4.6,paint)
-        for offset in (-.37,.37):
-            box('Vertical banner',x,y+offset,2.45,.032,.56,1.8,red)
+        for offset in (-.29,.29):
+            box('Vertical banner',x,y+offset,2.15,.032,.44,1.39,red)
+        arm = box('Lamp arm',x,y-sign*.48,5.75,.085,1.15,.085,paint)
+        arm.rotation_euler.x = -sign*.38
+        box('Lamp head',x,y-sign*1.19,5.95,.24,.73,.13,stone)
+
+# Narrow clumps at the kerb. Linked patches keep the full verge editable.
+def verge(seed):
+    rand = Random(seed)
+    verts, faces, tones = [], [], []
+    for _ in range(210):
+        center = Vector((rand.uniform(-1,1),rand.uniform(-.45,.45),-.05))
+        height = rand.uniform(.16,.39)
+        for _ in range(9):
+            a = rand.uniform(0,math.tau)
+            tip = Vector((math.cos(a),math.sin(a),0))*rand.uniform(.06,.28)
+            span = Vector((-.019*math.sin(a),.019*math.cos(a),0))
+            mid = center+tip*.32+Vector((0,0,height*.81))
+            n = len(verts)
+            verts.extend([center-span, center+span, mid+span, center+tip+Vector((0,0,height)), mid-span])
+            faces.append((n,n+1,n+2,n+3,n+4))
+            tones.append(rand.randrange(3))
+    mesh = bpy.data.meshes.new('Groundcover')
+    mesh.from_pydata(verts,[],faces)
+    for mat in leaf[:3]:
+        mesh.materials.append(mat)
+    mesh.polygons.foreach_set('material_index',tones)
+    return mesh
+
+
+patches = [verge(i) for i in range(3)]
+edge_rng = Random(113)
+for sign in (-1,1):
+    for x in range(198,466,2):
+        patch = place('Kerb grasses',edge_rng.choice(patches),x,6.77*sign)
+        patch.scale.z = edge_rng.uniform(.82,1.4)
+    for x in range(207,465,16):
+        obj = place('Lower screen',edge_rng.choice(trees),x,sign*20,-1.4)
+        obj.scale = (1.6,1.15,edge_rng.uniform(.48,.8))
 
 # Keep the avenue random stream stable when modifying the plaza.
 plaza_rng = Random(147)
@@ -228,13 +304,16 @@ def flag_terrace():
 
 
 flag_terrace()
+for y in range(-46,47,3):
+    obj = place('West understory',plaza_rng.choice(trees),plaza_rng.uniform(77,88),y,-1.7)
+    obj.scale = (.83,.79,plaza_rng.uniform(.36,.65))
 for y in range(-40,41,5):
     obj = place('Plaza west hedge',plaza_rng.choice(trees),95,y,-1.7)
     obj.scale = (1,.8,plaza_rng.uniform(.55,.95))
 for sign in (-1,1):
     for x in range(199,463,5):
         obj = place('Hedge',rng.choice(trees),x,sign*rng.uniform(11.5,14),-.8)
-        obj.scale = (.68,.54,rng.uniform(.2,.44))
+        obj.scale = (.66,.54,rng.uniform(.19,.32))
     for x in range(190,462,11):
         obj = place('Back grove',rng.choice(trees),x,sign*rng.uniform(29,34),-2.1)
         obj.scale = (1.62,1.35,rng.uniform(.8,1.45))
@@ -259,7 +338,7 @@ if font_path.is_file():
 
 scene.render.engine = 'CYCLES'
 scene.cycles.samples = 16
-scene.view_settings.exposure = 2.15
+scene.view_settings.exposure = 2.12
 scene.cycles.max_bounces = 4
 scene.cycles.use_denoising = True
 scene.render.resolution_x,scene.render.resolution_y = 1152,648
@@ -268,24 +347,24 @@ scene.world = bpy.data.worlds.new('July')
 world = scene.world.node_tree
 sky = world.nodes.new('ShaderNodeTexSky')
 sky.sky_type = 'HOSEK_WILKIE'
-sky.sun_direction = Vector((-.28,.5,.82)).normalized()
+sky.sun_direction = Vector((-.67,-.19,.72)).normalized()
 world.links.new(sky.outputs[0],world.nodes['Background'].inputs[0])
-world.nodes['Background'].inputs['Strength'].default_value = 6.8
+world.nodes['Background'].inputs['Strength'].default_value = 4.3
 # Mild distance haze for the long July view.
 # A bounded volume avoids scattering rays all the way to infinity.
 haze = bpy.data.materials.new('Haze')
 nt = haze.node_tree
 nt.nodes.remove(nt.nodes['Principled BSDF'])
 scatter = nt.nodes.new('ShaderNodeVolumeScatter')
-scatter.inputs['Density'].default_value = .0013
+scatter.inputs['Density'].default_value = .00055
 scatter.inputs['Color'].default_value = (.86,.94,1,1)
 nt.links.new(scatter.outputs[0],nt.nodes['Material Output'].inputs['Volume'])
 box('Air',275,0,-1,445,120,30,haze).display_type = 'WIRE'
 bpy.ops.object.light_add(type='SUN')
 sun = bpy.context.object
 sun.rotation_euler = (-sky.sun_direction).to_track_quat('-Z','Y').to_euler()
-sun.data.energy = 3.8
-sun.data.angle = .024
+sun.data.energy = 7.2
+sun.data.angle = .012
 sun.data.color = (1,.89,.69)
 scene.camera = place('Under the canopy',bpy.data.cameras.new('Walk'),380,0,1.62)
 cam = scene.camera
@@ -298,9 +377,12 @@ sign_view.data.lens = 46
 approach = place('Plaza approach',bpy.data.cameras.new('Plaza'),224,0,.52)
 approach.rotation_euler = Vector((-1,0,.068)).to_track_quat('-Z','Y').to_euler()
 approach.data.lens = 50
-still = place('May still',bpy.data.cameras.new('P1045854'),276,0,.55)
-still.rotation_euler = Vector((-1,0,.128)).to_track_quat('-Z','Y').to_euler()
+still = place('May still',bpy.data.cameras.new('P1045854'),273,-.26,.49)
+still.rotation_euler = Vector((-1,-.012,.123)).to_track_quat('-Z','Y').to_euler()
 still.data.lens = 50
+low = place('May road detail',bpy.data.cameras.new('P1045855'),273,-.26,.49)
+low.rotation_euler = Vector((-1,-.012,.038)).to_track_quat('-Z','Y').to_euler()
+low.data.lens = 50
 overhead = place('Plaza plan',bpy.data.cameras.new('Dais'),147,0,55)
 overhead.data.lens = 45
 scene.render.fps = 24
@@ -315,13 +397,21 @@ for area in bpy.context.screen.areas:
         area.spaces.active.region_3d.view_perspective = 'CAMERA'
         area.spaces.active.overlay.show_overlays = False
 scene.render.filepath = str(out/'walk-')
+if '--proof' in sys.argv:
+    scene.render.resolution_percentage = 62
+    scene.cycles.samples = 5
+    scene.camera = still
+    scene.render.resolution_y = 768
+    scene.render.filepath = str(out/'proof.png')
+    bpy.ops.render.render(write_still=True)
+    sys.exit(0)
 bpy.ops.wm.save_as_mainfile(filepath=str(out/'avenue.blend'))
 for frame in (1,288):
     scene.frame_set(frame)
     scene.render.filepath = str(out/f'walk-{frame}.png')
     bpy.ops.render.render(write_still=True)
-for camera, label in ((sign_view,'sign'),(approach,'plaza'),(overhead,'plan'),(still,'may')):
-    if camera == still:
+for camera, label in ((sign_view,'sign'),(approach,'plaza'),(overhead,'plan'),(still,'may'),(low,'low')):
+    if camera in (still,low):
         scene.render.resolution_y = 768
     scene.camera = camera
     scene.render.filepath = str(out/f'{label}.png')
