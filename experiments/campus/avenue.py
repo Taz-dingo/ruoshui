@@ -169,11 +169,68 @@ for sign in (-1,1):
         for offset in (-.37,.37):
             box('Vertical banner',x,y+offset,2.45,.032,.56,1.8,red)
 
-# Fill the distant sightline and the lower planting layer, not a surveyed plaza.
+# Keep the avenue random stream stable when modifying the plaza.
+plaza_rng = Random(147)
 for x in (145,162):
     for y in range(-48,49,9):
-        obj = place('Distant canopy',rng.choice(trees),x,y)
-        obj.scale = (1.4,1.45,rng.uniform(.9,1.65))
+        mesh = rng.choice(trees)
+        height = rng.uniform(.9,1.65)
+        if abs(y) > 29:
+            obj = place('Distant canopy',mesh,x,y)
+            obj.scale = (1.4,1.45,height)
+for x in (75,88):
+    for y in range(-49,50,7):
+        obj = place('West backdrop',plaza_rng.choice(trees),x,y)
+        obj.scale = (1.5,1.6,plaza_rng.uniform(1.1,1.9))
+
+
+def flag_terrace():
+    # Centre of the cross in survey.jpg, snapped to the remembered view axis.
+    cx = 147
+    tile = material('Rose pavers',(.21,.096,.075),(.47,.29,.24),2)
+    granite = material('Platform granite',(.29,.26,.25),(.61,.55,.47),4)
+    steel = material('Pole metal',(.28,.28,.27))
+    box('Plaza paving',cx,0,-.055,16,16,.09,tile)
+    box('Approach path',167.8,0,-.04,25.6,4,.06,tile)
+    # DJI_0297/0298: roughly 120 px central square, 210 px including stairs.
+    box('Dais',cx,0,.035,5.2,5.2,1.65,granite)
+    for x in (-1,1):
+        for y in (-1,1):
+            for offset in (0,1):
+                px = cx+x*(2.5 if offset else 1.8)
+                py = y*(1.8 if offset else 2.5)
+                w,d = (.22,1.6) if offset else (1.6,.22)
+                box('Corner parapet',px,py,1.68,w,d,.64,granite)
+                box('Parapet cap',px,py,2.32,w+.04,d+.04,.12,paint)
+    for side in (-1,1):
+        for axis in (0,1):
+            def element(label, along, across, z, length, width, h, axis=axis, side=side):
+                x,y,w,d = (along,across,length,width) if axis == 0 else (across,along,width,length)
+                return box(label,cx+side*x,side*y,z,w,d,h,granite)
+
+            for i in range(9):
+                element('Stone step',2.72+i*.24,0,.035,.24,2.08,1.65*(9-i)/9)
+            for edge in (-1,1):
+                for i in range(3):
+                    element('Stone newel',2.6+1.04*i,edge*1.12,.035,.23,.24,2.64-.76*i)
+                    if i < 2:
+                        rail = element('Raking rail',3.12+1.04*i,edge*1.12,2.11-.76*i,1.29,.19,.17)
+                        rail.rotation_euler[1-axis] = side*(1-2*axis)*math.atan(.76/1.04)
+                element('Stair cheek',3.65,edge*1.12,.035,2.1,.19,.62)
+    for side in (-1,1):
+        for x in (139,147,155,164):
+            box('Lawn lamp',x,side*6,.035,.36,.36,.61,stone)
+            box('Lamp top',x,side*6,.645,.42,.42,.19,paint)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24,radius=.105,depth=19,location=(cx,-36,11.18))
+    pole = bpy.context.object
+    pole.name = 'Flagpole'
+    pole.data.materials.append(steel)
+
+
+flag_terrace()
+for y in range(-40,41,5):
+    obj = place('Plaza west hedge',plaza_rng.choice(trees),95,y,-1.7)
+    obj.scale = (1,.8,plaza_rng.uniform(.55,.95))
 for sign in (-1,1):
     for x in range(199,463,5):
         obj = place('Hedge',rng.choice(trees),x,sign*rng.uniform(11.5,14),-.8)
@@ -220,10 +277,10 @@ haze = bpy.data.materials.new('Haze')
 nt = haze.node_tree
 nt.nodes.remove(nt.nodes['Principled BSDF'])
 scatter = nt.nodes.new('ShaderNodeVolumeScatter')
-scatter.inputs['Density'].default_value = .0035
+scatter.inputs['Density'].default_value = .0013
 scatter.inputs['Color'].default_value = (.86,.94,1,1)
 nt.links.new(scatter.outputs[0],nt.nodes['Material Output'].inputs['Volume'])
-box('Air',310,0,-1,365,90,25,haze).display_type = 'WIRE'
+box('Air',275,0,-1,445,120,30,haze).display_type = 'WIRE'
 bpy.ops.object.light_add(type='SUN')
 sun = bpy.context.object
 sun.rotation_euler = (-sky.sun_direction).to_track_quat('-Z','Y').to_euler()
@@ -236,6 +293,16 @@ cam.data.lens = 47
 sign_view = place('Road sign',bpy.data.cameras.new('Verge'),359,1,1.62)
 sign_view.rotation_euler = Vector((-9.5,5.95,.62)).to_track_quat('-Z','Y').to_euler()
 sign_view.data.lens = 46
+# P1045853 movie and P1045854 still have different crops. Low eye points
+# are estimated independently. Only the still lens is known from EXIF.
+approach = place('Plaza approach',bpy.data.cameras.new('Plaza'),224,0,.52)
+approach.rotation_euler = Vector((-1,0,.068)).to_track_quat('-Z','Y').to_euler()
+approach.data.lens = 50
+still = place('May still',bpy.data.cameras.new('P1045854'),276,0,.55)
+still.rotation_euler = Vector((-1,0,.128)).to_track_quat('-Z','Y').to_euler()
+still.data.lens = 50
+overhead = place('Plaza plan',bpy.data.cameras.new('Dais'),147,0,55)
+overhead.data.lens = 45
 scene.render.fps = 24
 scene.frame_end = 288
 for frame,x in [(1,380),(288,363)]:
@@ -253,6 +320,9 @@ for frame in (1,288):
     scene.frame_set(frame)
     scene.render.filepath = str(out/f'walk-{frame}.png')
     bpy.ops.render.render(write_still=True)
-scene.camera = sign_view
-scene.render.filepath = str(out/'sign.png')
-bpy.ops.render.render(write_still=True)
+for camera, label in ((sign_view,'sign'),(approach,'plaza'),(overhead,'plan'),(still,'may')):
+    if camera == still:
+        scene.render.resolution_y = 768
+    scene.camera = camera
+    scene.render.filepath = str(out/f'{label}.png')
+    bpy.ops.render.render(write_still=True)
