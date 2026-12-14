@@ -22,6 +22,18 @@ blender -b "$d/maintained.blend" --python-exit-code 1 -P experiments/campus/rend
 - 2023-04-30 自有 P1033696 从东段望向旗台，前景有沥青接缝、偏右井盖；同日 P1033709 草坪低角度可见踏砖、矮灯。结合学校首图和 2023 离校照，东接连续粉色铺装，西往喷泉一侧用成对浅色间隔踏砖。旗台及红旗以维护期照片为依据，旗面为静态褶皱。灯位、井盖位置、间距和路径长度均为估算。未添加未经核实的横幅文字、草坪缺口或临时设施。
 - `May still` / `May road detail` 参考自有 50 mm 静帧；`Plaza approach` 参考 P1045853，66 mm 是构图估算而非视频 EXIF；`West lawn` 是反向检查踏砖的试拍，不冒充照片精确机位。`Exit walk` 保留旧动画供控制实验。照片只用于观察，不作纹理。道路以外楼群、树位、实际人流尚未重建。
 
+### 维护版短片与发布验收
+
+```sh
+d=outputs/campus/maintained
+blender -b "$d/maintained.blend" --python-exit-code 1 -P experiments/campus/render_test.py -- "$d/walk" --device METAL --first 49 --count 96 --width 1280 --spp 18 --steady --shutter .35
+outputs/library/env/bin/python experiments/campus/finish.py "$d/walk" "$d/release"
+```
+
+`avenue-24.mp4` 是原 16 秒镜头 2–6 秒区间，沿原轨迹去除侧摆与上下起伏，不是整段重渲。保留曝光曲线。逐帧 OIDN 后按前后双向光流及亮度一致性选择性混合相邻样本；遮挡/分歧处倾向保留本帧。无光流插帧。旧片按时间截取后仅重复帧以便同屏。原片/新片均解码并缩到 576×324，新片也隔帧按 12 fps 比较时，树冠/路面残差从 15.63/6.86 到 9.82/2.07，24 fps 连续帧为 7.41/1.68。含布景与光照变化，不作单变量结论。细枝遮挡和路面细纹仍可能跳动。
+
+发布图使用 `--count 1`，`May still` 1920×1280、64 SPP、EV 3.26；`Plaza approach` 1920×1080、48 SPP、EV 1.95；`West lawn` 1728×1152、36 SPP、EV 0.12；`Plaza plan` 1280×720、24 SPP、EV 0.15。3:2 画幅须加 `--photo`。对照图左侧是自有 P1045854 和 P1045853 第 2 秒，右侧为近似复位校样，不是精确标定。
+
 ## 旧版独立校样与测量底稿
 
 仓库根目录执行 `blender -b --factory-startup --python-exit-code 1 -P experiments/campus/avenue.py`（Blender 5.2）。输出 `outputs/campus/avenue/avenue.blend`、步行首尾帧及路牌侧视图。主相机高 1.62 m，向西走约 17 m，24 fps、288 帧，仅渲染静帧。路牌字形使用本机宋体，没有该字体时保留空牌。
