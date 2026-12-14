@@ -11,6 +11,21 @@
 
 - [2018 青果巷](https://www.sohu.com/a/236033050_456178) 以梧桐道秋景核对分枝、正面旗台核对平整草地与反向树带，不移植秋色。2008 基建处调整方案仅核对方位，不套用中心环形规划。素材索引在本地 `outputs/campus/refs/web-2026-12-14/sources.md`，以末尾修订为准。视频 BV1Hm4y1v7Jz 的 76/84/88 秒见东西铺装、广场南侧和两黑顶楼；BV1Tu411W7kb、BV1u4411U7af 片头证实旧门外观，不能作为广场尺寸依据。BV1To4y1F7z7 与本地素材是否重复仍未确认。
 
+## 全校体量白模（独立、本地）
+
+```sh
+py=outputs/library/env/bin/python
+uv pip install --python "$py" defusedxml==0.7.1
+"$py" experiments/campus/massing_data.py
+blender -b --factory-startup --python-exit-code 1 -P experiments/campus/massing.py
+```
+
+只读已有 `named-survey/locations.json`、`campus-sfm-expansion/oblique` 的 227 张局部解算、`terrain-survey`、原 87 个机位与本地 OSM 快照，不重跑摄影测量。产物 `outputs/campus/massing-227/` 与 205 张版 `massing/` 分离。© OpenStreetMap contributors，ODbL 1.0；轮廓、底图、衍生模型与渲染只留本地，不进入发布包。
+
+- `campus.blend` 中 54 个候选建筑轮廓并不等于 54 栋已核实建筑。34 个具名组件来自校友定位索引，20 个未核名只标数字 ID。宿舍北至南，各排西至东：2/6/10/14、3/7/11/15、4/8/12/16。两餐厅分别为河苑与海苑。工程训练中心和卓越楼以最新两张校友图为准；无其他楼号推断。
+- 具名轮廓使用现有样本文件的 XY 和候选局部 Z，保留 OSM ID、样本数和多标高；未核名轮廓只做局部聚集筛选。米黄色为无可靠带的 8 m 绘图占位。白色也不代表屋顶已确认。英才楼取跨年北翼带，厚德楼及卓越楼分层示意，厚德楼椭圆顶依斜拍近似，未自动拟合墙面。GPS 配准残差约 2.1 m；轮廓和围合关系仍需逐楼检查。
+- `Site extent` 是展示底板，墙体裙边向下延长到 -3 只为示意。隐藏底板，打开 `05 · 局部地面参考 / 无外推` 可检查原 842 顶点、1394 三角面的 IDW 参考。14 处地面样区，分区留出 RMS 0.497 m；仅 5 个组件附有中心插值 `ground_z_IDW`，其余为 unsupported，尤其北区宿舍；不补洞、不计算净高。
+
 ## 广场局部校正
 
 ```sh
