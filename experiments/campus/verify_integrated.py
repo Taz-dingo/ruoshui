@@ -11,10 +11,12 @@ out = Path('outputs/campus/integrated').resolve()
 base = out.parent/'houde-detail/campus-southeast-candidate.blend'
 terrace = out.parent/'terrace-study/square-2023.blend'
 scene = bpy.context.scene
-if Path(bpy.data.filepath).resolve()!=out/'campus.blend':
-    raise ValueError('Expected integrated/campus.blend')
+path = Path(bpy.data.filepath).resolve()
+if path not in (out/'campus.blend',out/'campus-12.blend'):
+    raise ValueError('Expected integrated campus revision')
 try:
     report = json.loads((out/'integration.json').read_text())
+    sports = json.loads((out/'campus-12.json').read_text()) if path.stem=='campus-12' else None
 except (OSError,ValueError) as exc:
     raise RuntimeError('Missing build manifest') from exc
 
@@ -76,7 +78,21 @@ require(bounds('英才楼 · 西端塔体')[1][2]<bounds('英才楼 · 通信塔
 for label in ('Campus aerial','Plaza and Yingcai','Plaza approach'):
     p = world_to_camera_view(scene,scene.objects[label],Vector((150,-42,1.7)))
     require(p.z>0 and .02<p.x<.98 and .02<p.y<.98,label+' outside framing')
+if sports:
+    require(len(scene.objects)==sports['objects'],'Campus object count')
+    require(all(n not in scene.objects for n in sports['removed']),'Sports proxy still present')
+    group = scene.collection.children[sports['added']]
+    require(len(group.objects)==668,'Sports object count')
+    for prefix,count in [('篮球场 · ',10),('排球比赛面',6),('网球场 · ',3),('泳池水面',1)]:
+        require(sum(o.name.startswith(prefix) for o in group.objects)==count,prefix)
+    require(sum(o.get('历史别名')=='一教' for o in scene.objects)==8,'Teaching group alias')
+    require(scene.collection.children['厚德楼 · 立面精修候选']['历史别名']=='二教','Houde alias')
+    for label in ('一食堂','二食堂'):
+        require(any(o.get('历史别名')==label for o in scene.objects),label)
+    report['sports'] = sports
+    report['collections'] = {c.name:len(c.objects) for c in scene.collection.children}
 report['source_sha256'] = {p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (base,terrace)}
 report['verified'] = 'Reopened; original southeast meshes and transforms, selected joins, anchors and framing checked.'
-(out/'verification.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
+target = out/('verification-12.json' if sports else 'verification.json')
+target.write_text(json.dumps(report,ensure_ascii=False,indent=2))
 print(report['verified'],len(scene.objects),'objects')
