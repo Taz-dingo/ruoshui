@@ -1,6 +1,23 @@
 # 若水路 · 东段树荫至若水广场
 
-**重建目标：晋陵北路 200 号老常州校区正常维护时期，以 2023 年及以前影像为准。** 2025 年 7 月五向航拍仅用于结构测量（道路、建筑、树带范围、旗台）。不得把荒草、草坪缺口、铺装退化或弃用状态带进维护版。用户确认东西两侧有可通行铺装，草坪规整。广场精修与全校体量白模分开验收。网络图只作本地比对，不嵌入工程、Git 或发布包；公开实拍限用户授权的自有素材。
+**重建目标：晋陵北路 200 号老常州校区正常维护时期，以 2023 年及以前影像为准。** 2025 年 7 月五向航拍仅用于结构测量（道路、建筑、树带范围、旗台）。不得把荒草、草坪缺口、铺装退化或弃用状态带进维护版。用户确认东西两侧有可通行铺装，草坪规整。以同一累计母场景验收全校体量与精修片区，以下旧版工程只作输入和追溯。网络图只作本地比对，不嵌入工程、Git 或发布包；公开实拍限用户授权的自有素材。
+
+## 统一母场景（当前）
+
+**打开 `outputs/campus/integrated/campus.blend`。** 从仓库根执行，Blender 5.2。已有母场景时只需运行验证和所需相机；重建命令会写入 `integrated/`，不会保存任一上游文件。仓库不包含本地 `.blend`、OSM 数据、原片或视频。保持本地使用，不把含第三方数据的工程或参考图上传。地图数据 © OpenStreetMap contributors，ODbL 1.0。
+
+```sh
+d=outputs/campus/integrated
+blender -b outputs/campus/houde-detail/campus-southeast-candidate.blend --python-exit-code 1 -P experiments/campus/integrate.py
+blender -b "$d/campus.blend" --python-exit-code 1 -P experiments/campus/verify_integrated.py
+blender -b "$d/campus.blend" --python-exit-code 1 -P experiments/campus/render_test.py -- "$d/aerial-new" --device METAL --count 1 --photo --width 1920 --spp 24 --camera 'Campus aerial' --ev .05
+blender -b "$d/campus.blend" --python-exit-code 1 -P experiments/campus/render_test.py -- "$d/plaza-new" --device METAL --count 1 --photo --width 1680 --spp 32 --camera 'Plaza and Yingcai' --ev .65
+```
+
+- **来源与替换**：直接以 `houde-detail/campus-southeast-candidate.blend` 为底，保留厚德楼 1419 件与卓越楼 1108 件，未重建。依赖的两个上游本地构建记录在 `outputs/campus/{zhuoyue-detail,houde-detail}/replacement.json`。自 `terrace-study/square-2023.blend` 追加真实对象及共享网格，不链接原场景；06–11 分组为广场、东段、植被、摄影日照、英才楼、工程训练中心。保留白模底板为唯一示意基面（板顶 -0.03 只为露出铺装），不导入局部地面、体积盒、重复南路和局部代理楼。替换原旗台、旗杆、升旗区、东西铺装、东路 982362780 三段、790 主体与屋顶、788 主体，保留并修饰 791/792 未核名庭院结构。修剪冲突植被、路缘和横路端点。详单在 `integration.json`，重开校验后 `verification.json` 另含两个源工程 SHA256。
+- **坐标**：按两份场景实查的旗杆、台面中心 (147,-36) → (150,-42)，仅平移 (+3,-6,0)，不缩放、不旋转、不重设高程。白模台 XY 范围与平移后相同，为共同来源而非独立实测。东段局部轴平行 X，白模道路约 +0.47°；X≈172/323/444/495 的白模中线分别比平移后道路偏北约 6.57/7.78/8.74/9.21 m。保留正对旗台的视线，未把东门说成已配准。替换段的四处横向端点、南缘短接路和转弯宽度仍为视觉接缝。只检查了指定接口和边界，不保证每个树枝或构件无穿插。
+- **南侧**：英才楼约 X59–183、Y−181–−97；`yingcai-S/E`、2023 庭院与立面、227 局部点云区分西端约 Z33–34 的塔体与东部 Z26–27 的楼梯突出部。通信塔放在西端是视觉候选，塔架高度、楼名朝向、南翼、窗列、外机和连廊非实测。工程训练中心暗屋顶与西侧连体约 X180–234、Y−120–−66，与底稿范围 X179–243、Y−120–−71 不重合；按跨年控制点和 `training-S/E/N` 优先保留两栋间隙，非轮廓认证。2023 航拍仅比对视觉与结构，未恢复废弃杂草。高程、真实净高和墙面自动拟合均未启动。
+- **验收**：主工程 8181 个对象。重开核对原两楼的未变换网格顶点和对象局部变换、唯一旗杆和光源、12 栋宿舍、道路接合及旗台构图。首版小样修正了运动场侧裁切、书山路侧铺装与训练中心交叠、东段一处约 1.75 m 接缝。`final-{aerial,plaza,south,avenue}/0000.png` 为同场景鸟瞰、广场斜侧、南部组团、树下望旗台。其余大部分楼体仍为白模，校园边缘与天际线尚不完整。
 
 ## 影像依据与可信度
 
