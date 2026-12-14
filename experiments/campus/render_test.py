@@ -22,6 +22,7 @@ def arguments():
     p.add_argument('--steady',action='store_true')
     p.add_argument('--lock-ev',action='store_true')
     p.add_argument('--camera')
+    p.add_argument('--ev',type=float)
     p.add_argument('--photo',action='store_true')
     return p.parse_args(sys.argv[sys.argv.index('--')+1:])
 
@@ -52,8 +53,8 @@ def configure(scene, args):
     scene.frame_set(args.first)
     if args.camera:
         scene.camera = scene.objects[args.camera]
-    if args.lock_ev:
-        ev = scene.view_settings.exposure
+    if args.lock_ev or args.ev is not None:
+        ev = scene.view_settings.exposure if args.ev is None else args.ev
         scene.animation_data_clear()
         scene.view_settings.exposure = ev
     if args.steady:

@@ -9,6 +9,19 @@
 - 中高：[卢利栋 2023-08-31 离校组图](https://www.imlld.com/2023/hhuc-old-campus) 旗台正面远景可见草中间隔踏砖、草坪灯与树带；图书馆同框的斜视图可见粉色铺装、四向台阶、石栏。朝向结合航拍判断，砖块数、材质颜色不是实测。
 - 排除：[学校列表](https://www.hhu.edu.cn/185/list.htm) 显示 2015-09-01，但[当前图库](https://www.hhu.edu.cn/2024/1226/c185a297648/page.htm) 实际为湖岸、蓝跑道、新馆前“上善若水”地字等新校区场景，不能按日期套用；列表另有江宁标题与常州摘要混用。[搜狐 2019-02-13](https://www.sohu.com/a/294562659_407287) 混合多个校区，文字与校方介绍重复，配图未独立核实，不作尺寸依据。白杨成行指广场描述，并非把道路梧桐换成白杨。
 
+## 正常维护版（当前）
+
+先按下文生成原始 `approach.blend`，不要从含弃用后植被的 `square.blend` 加工。以下命令生成独立目录 `outputs/campus/maintained/`，保留旧版。`render_test.py` 要求输出子目录不存在，避免混入旧帧。
+
+```sh
+d=outputs/campus/maintained
+blender -b outputs/campus/avenue/approach/approach.blend --python-exit-code 1 -P experiments/campus/maintained.py
+blender -b "$d/maintained.blend" --python-exit-code 1 -P experiments/campus/render_test.py -- "$d/plaza" --device METAL --camera 'Plaza approach' --ev 1.95 --count 1 --width 1920 --spp 48
+```
+
+- 2023-04-30 自有 P1033696 从东段望向旗台，前景有沥青接缝、偏右井盖；同日 P1033709 草坪低角度可见踏砖、矮灯。结合学校首图和 2023 离校照，东接连续粉色铺装，西往喷泉一侧用成对浅色间隔踏砖。旗台及红旗以维护期照片为依据，旗面为静态褶皱。灯位、井盖位置、间距和路径长度均为估算。未添加未经核实的横幅文字、草坪缺口或临时设施。
+- `May still` / `May road detail` 参考自有 50 mm 静帧；`Plaza approach` 参考 P1045853，66 mm 是构图估算而非视频 EXIF；`West lawn` 是反向检查踏砖的试拍，不冒充照片精确机位。`Exit walk` 保留旧动画供控制实验。照片只用于观察，不作纹理。道路以外楼群、树位、实际人流尚未重建。
+
 ## 旧版独立校样与测量底稿
 
 仓库根目录执行 `blender -b --factory-startup --python-exit-code 1 -P experiments/campus/avenue.py`（Blender 5.2）。输出 `outputs/campus/avenue/avenue.blend`、步行首尾帧及路牌侧视图。主相机高 1.62 m，向西走约 17 m，24 fps、288 帧，仅渲染静帧。路牌字形使用本机宋体，没有该字体时保留空牌。
